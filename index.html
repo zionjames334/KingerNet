@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>KingerNet</title>
+<style>
+  :root{
+    --bg1: #2b0246;
+    --bg2: #5b2a86;
+    --accent: #d19aff;
+    --muted: #e9e0f7;
+    --card: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.04);
+    --danger: #ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(112,18,153,0.25), transparent),
+                linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--muted);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 24px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-bottom:1px solid rgba(255,255,255,0.03);
+    position:sticky;top:0;backdrop-filter: blur(6px); z-index:20;
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#9b5cff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b0246}
+  h1{font-size:18px;margin:0}
+  nav{display:flex;gap:8px;align-items:center}
+  button, .btn{
+    background:var(--glass);
+    border:1px solid rgba(255,255,255,0.04);
+    color:var(--muted);
+    padding:8px 12px;border-radius:10px;
+    cursor:pointer;font-weight:600;
+  }
+  .btn.primary{
+    background:linear-gradient(90deg,#a16cff,#d19aff);
+    color:#2b0246;border:0;
+    box-shadow:0 6px 18px rgba(91,42,134,0.16);
+  }
+  main{display:grid;grid-template-columns: 1fr 420px;gap:18px;padding:22px;max-width:1200px;margin:18px auto;width:calc(100% - 48px)}
+  /* responsive */
+  @media (max-width:980px){ main{grid-template-columns:1fr} .rightCol{order:2} .leftCol{order:1} }
+  .card{
+    background:var(--card);padding:16px;border-radius:14px;box-shadow:0 6px 24px rgba(11,7,22,0.35);border:1px solid rgba(255,255,255,0.03)
+  }
+  /* Chat */
+  .chatBox{display:flex;flex-direction:column;height:60vh;min-height:340px}
+  .messages{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+  .message{padding:8px 12px;border-radius:10px;max-width:80%;line-height:1.2}
+  .msg-me{align-self:flex-end;background:linear-gradient(90deg,#d19aff,#a16cff);color:#2b0246}
+  .msg-other{align-self:flex-start;background:rgba(255,255,255,0.03);color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+  .meta{font-size:11px;opacity:0.8;margin-bottom:6px}
+  .chat-controls{display:flex;gap:8px;margin-top:12px}
+  input[type="text"], input[type="password"], textarea{
+    background:transparent;border:1px solid rgba(255,255,255,0.05);padding:10px;border-radius:10px;color:var(--muted);width:100%;
+  }
+  /* galleries */
+  .galleries{display:flex;flex-direction:column;gap:12px}
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+  .gallery-grid img{width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+  .uploader{display:flex;gap:8px;flex-direction:column}
+  .dropzone{border:2px dashed rgba(255,255,255,0.03);padding:12px;border-radius:10px;text-align:center}
+  footer{padding:12px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px;margin-top:18px}
+  .small{font-size:13px;opacity:0.9}
+  .rightCol{display:flex;flex-direction:column;gap:12px}
+  .muted{opacity:0.8;font-size:13px}
+  .controls-row{display:flex;gap:8px;align-items:center}
+  .pill{padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:999px;font-weight:700}
+  .hidden{display:none}
+  .danger{background:linear-gradient(90deg,#ffb7b7,#ff6b6b);color:#3b0000}
+  /* tiny help text */
+  .help{font-size:12px;color:rgba(255,255,255,0.6);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">KN</div>
+    <div>
+      <h1>KingerNet</h1>
+      <div class="muted" style="font-size:12px">(chat • post • make an account!)</div>
+    </div>
+  </div>
+  <nav>
+    <div id="userArea" class="controls-row">
+      <div id="welcome" class="pill hidden">sup, <span id="uname"> — </span></div>
+      <button id="btnLogin" class="btn">log in / register</button>
+      <button id="btnLogout" class="btn hidden">logout</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="leftCol">
+    <!-- Chat -->
+    <div class="card chatBox" id="chatCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <strong>chat</strong>
+          <div class="muted small">be kind, think before you send.</div>
+        </div>
+        <div class="small" id="onlineBadge">Messages: <span id="msgCount">0</span></div>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <div class="chat-controls">
+        <input id="chatInput" type="text" placeholder="Type a message..." />
+        <button id="sendBtn" class="btn primary">Send</button>
+      </div>
+      <div class="help">tell us who you are!</div>
+    </div>
+
+    <!-- Galleries -->
+    <div style="height:18px"></div>
+    <div class="card galleries">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>kinger's gallery</strong>
+        <div class="muted small">send an image.</div>
+      </div>
+
+      <div class="uploader" style="margin-top:10px">
+        <div id="publicDrop" class="dropzone">drag or drop images here or <input id="publicFile" type="file" accept="image/*" multiple style="display:inline-block;margin-left:6px" /></div>
+        <div class="gallery-grid" id="publicGrid"></div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>your gallery</strong>
+        <div class="muted small">log in to see this!</div>
+      </div>
+      <div class="uploader" style="margin-top:10px">
+        <div id="privateDrop" class="dropzone">drop images here or <input id="privateFile" type="file" accept="image/*" multiple style="display:inline-block;margin-left:6px" /></div>
+        <div class="gallery-grid" id="privateGrid"></div>
+        <div id="privateHint" class="help">log in to view and edit your private gallery.</div>
+      </div>
+    </div>
+
+    <footer>
+      <div>this is a work in progress. changes to be expected.</div>
+    </footer>
+  </section>
+
+  <aside class="rightCol">
+    <div class="card">
+      <strong>account</strong>
+      <div style="margin-top:10px">
+        <div id="authForm">
+          <label class="small">username</label>
+          <input id="username" type="text" placeholder="choose a username" />
+          <label class="small" style="margin-top:8px">password</label>
+          <input id="password" type="password" placeholder="password" />
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="registerBtn" class="btn">register</button>
+            <button id="loginBtn" class="btn primary">log in</button>
+          </div>
+          <div class="help">your password should stay private.</div>
+        </div>
+
+        <div id="accountPanel" class="hidden" style="margin-top:12px">
+          <div class="muted">signed in as: <strong id="acctName"></strong></div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="editAcct" class="btn">edit</button>
+            <button id="exportPrivate" class="btn">export private gallery</button>
+            <button id="clearPrivate" class="btn danger">clear private gallery</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>quick Controls</strong>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <button id="clearPublic" class="btn">clear public gallery</button>
+        <button id="clearChat" class="btn">clear chat history</button>
+        <div class="help">these actions are permanent and cannot be undone.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>about</strong>
+      <div class="muted small" style="margin-top:8px">
+        this app uses <code>localStorage</code>, <code>sessionStorage</code>, and <code>BroadcastChannel</code> to emulate live sync between tabs. Images are stored as base64 strings — keep uploads small.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Simple modal for image preview / deletion -->
+<div id="modal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,0,6,0.6);z-index:60">
+  <div style="background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:16px;border-radius:12px;max-width:90%;max-height:90%;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="modalTitle">preview</strong>
+      <div style="display:flex;gap:8px">
+        <button id="modalDel" class="btn danger">delete</button>
+        <button id="modalClose" class="btn">close</button>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <img id="modalImg" src="" alt="preview" style="max-width:100%;border-radius:8px" />
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  why are you looking at my code? go away.
+*/
+
+// -- STORAGE KEYS
+const CHAT_KEY = 'plh_chat_messages';
+const PUBLIC_GALLERY_KEY = 'plh_public_gallery';
+const USERS_KEY = 'plh_users'; // object {username: {hash:..., created:...}}
+const PRIVATE_PREFIX = 'plh_private_'; // + username
+
+// -- Broadcast channels for live sync
+const chatChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('plh_chat') : null;
+const galleryChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('plh_gallery') : null;
+
+// DOM elems
+const messagesEl = document.getElementById('messages');
+const msgCountEl = document.getElementById('msgCount');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const publicGrid = document.getElementById('publicGrid');
+const privateGrid = document.getElementById('privateGrid');
+const publicFile = document.getElementById('publicFile');
+const privateFile = document.getElementById('privateFile');
+const publicDrop = document.getElementById('publicDrop');
+const privateDrop = document.getElementById('privateDrop');
+const btnLogin = document.getElementById('btnLogin');
+const btnLogout = document.getElementById('btnLogout');
+const welcome = document.getElementById('welcome');
+const unameSpan = document.getElementById('uname');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const registerBtn = document.getElementById('registerBtn');
+const loginBtn = document.getElementById('loginBtn');
+const accountPanel = document.getElementById('accountPanel');
+const acctName = document.getElementById('acctName');
+const privateHint = document.getElementById('privateHint');
+const clearPublicBtn = document.getElementById('clearPublic');
+const clearChatBtn = document.getElementById('clearChat');
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modalImg');
+const modalTitle = document.getElementById('modalTitle');
+const modalClose = document.getElementById('modalClose');
+const modalDel = document.getElementById('modalDel');
+const btnLogoutEl = document.getElementById('btnLogout');
+const btnLoginEl = document.getElementById('btnLogin');
+
+// session management
+function getCurrentUser(){ return sessionStorage.getItem('plh_user') || null; }
+function setCurrentUser(u){ if(u) sessionStorage.setItem('plh_user', u); else sessionStorage.removeItem('plh_user'); }
+
+// utilities
+function loadJSON(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+function saveJSON(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+function nowISO(){ return new Date().toISOString(); }
+function shortTime(iso){ const d=new Date(iso); return d.toLocaleString(); }
+
+// password hashing (SHA-256)
+async function sha256Hex(str){
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  const bytes = new Uint8Array(buf);
+  return Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// -- Chat logic
+function renderMessages(){
+  const msgs = loadJSON(CHAT_KEY, []);
+  messagesEl.innerHTML = '';
+  msgs.forEach(m=>{
+    const div = document.createElement('div');
+    div.className = 'message ' + (m.user === getCurrentUser() ? 'msg-me' : 'msg-other');
+    div.innerHTML = `<div class="meta"><strong>${escapeHTML(m.user||'Anon')}</strong> · <span style="opacity:0.8">${shortTime(m.time)}</span></div><div>${escapeHTML(m.text)}</div>`;
+    messagesEl.appendChild(div);
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  msgCountEl.textContent = msgs.length;
+}
+function addMessage(text){
+  if(!text || !text.trim()) return;
+  const msgs = loadJSON(CHAT_KEY, []);
+  const user = getCurrentUser() || 'Anon';
+  const m = {user, text: text.trim(), time: nowISO()};
+  msgs.push(m);
+  saveJSON(CHAT_KEY, msgs);
+  renderMessages();
+  if(chatChannel) chatChannel.postMessage({type:'new-message', payload:m});
+}
+if(chatChannel){
+  chatChannel.onmessage = (ev)=>{
+    if(ev.data && ev.data.type === 'new-message') renderMessages();
+    if(ev.data && ev.data.type === 'clear-chat') renderMessages();
+  };
+}
+
+// -- Gallery logic
+function renderPublicGallery(){
+  const imgs = loadJSON(PUBLIC_GALLERY_KEY, []);
+  publicGrid.innerHTML = '';
+  imgs.slice().reverse().forEach((it, idx)=>{
+    const img = document.createElement('img');
+    img.src = it.data;
+    img.title = `By: ${it.u || 'Anon'} · ${shortTime(it.time)}`;
+    img.addEventListener('click', ()=>openModal(it, 'public', imgs.length-1-idx));
+    publicGrid.appendChild(img);
+  });
+}
+function renderPrivateGallery(){
+  const user = getCurrentUser();
+  if(!user){ privateGrid.innerHTML=''; privateHint.classList.remove('hidden'); return; }
+  privateHint.classList.add('hidden');
+  const imgs = loadJSON(PRIVATE_PREFIX + user, []);
+  privateGrid.innerHTML = '';
+  imgs.slice().reverse().forEach((it, idx)=>{
+    const img = document.createElement('img');
+    img.src = it.data;
+    img.title = `${shortTime(it.time)}`;
+    img.addEventListener('click', ()=>openModal(it, 'private', imgs.length-1-idx));
+    privateGrid.appendChild(img);
+  });
+}
+if(galleryChannel){
+  galleryChannel.onmessage = (ev)=>{
+    if(!ev.data) return;
+    if(ev.data.type === 'public-update') renderPublicGallery();
+    if(ev.data.type === 'public-clear') renderPublicGallery();
+    if(ev.data.type === 'private-update') {
+      // private updates will not be broadcast with private content, but we notify tabs to re-render
+      renderPrivateGallery();
+    }
+  };
+}
+
+// image helpers: resize and get base64 (limit width to e.g. 1200 px)
+function fileToBase64Image(file, maxWidth=1200){
+  return new Promise((res, rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=> {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const data = canvas.toDataURL('image/jpeg', 0.85);
+        res(data);
+      };
+      img.onerror = ()=> rej('Invalid image');
+      img.src = fr.result;
+    };
+    fr.onerror = ()=> rej('Read error');
+    fr.readAsDataURL(file);
+  });
+}
+
+// add image to public gallery
+async function addToPublicGallery(file){
+  try{
+    const data = await fileToBase64Image(file, 1200);
+    const imgs = loadJSON(PUBLIC_GALLERY_KEY, []);
+    imgs.push({data, u: getCurrentUser()||'Anon', time: nowISO()});
+    saveJSON(PUBLIC_GALLERY_KEY, imgs);
+    renderPublicGallery();
+    if(galleryChannel) galleryChannel.postMessage({type:'public-update'});
+  }catch(e){ alert('Image failed: '+e) }
+}
+
+// add to private
+async function addToPrivateGallery(file){
+  const user = getCurrentUser();
+  if(!user){ alert('Log in to add to your private gallery'); return; }
+  try{
+    const data = await fileToBase64Image(file, 1200);
+    const key = PRIVATE_PREFIX + user;
+    const imgs = loadJSON(key, []);
+    imgs.push({data, time: nowISO()});
+    saveJSON(key, imgs);
+    renderPrivateGallery();
+    // notify other tabs to re-render private (no content transferred)
+    if(galleryChannel) galleryChannel.postMessage({type:'private-update', user});
+  }catch(e){ alert('Image failed: '+e) }
+}
+
+// drag/drop handlers
+function prevent(ev){ ev.preventDefault(); ev.stopPropagation(); }
+function handleDropPublic(ev){
+  prevent(ev);
+  const files = Array.from(ev.dataTransfer.files || []);
+  files.filter(f=>f.type.startsWith('image/')).forEach(f=>addToPublicGallery(f));
+}
+function handleDropPrivate(ev){
+  prevent(ev);
+  const files = Array.from(ev.dataTransfer.files || []);
+  files.filter(f=>f.type.startsWith('image/')).forEach(f=>addToPrivateGallery(f));
+}
+
+// modal preview & deletion
+let modalActiveItem = null; // {type:'public'|'private', index, dataObj}
+function openModal(item, type, index){
+  modal.style.display = 'flex';
+  modalImg.src = item.data;
+  modalTitle.textContent = `${type === 'public' ? 'Public Image' : 'Private Image'} • ${shortTime(item.time)} ${item.u ? '· by '+item.u: ''}`;
+  modalActiveItem = {item, type, index};
+  // deletion only allowed for owner (for private images) or if user is owner of public image
+  const cur = getCurrentUser();
+  if(type==='private') modalDel.style.display = '';
+  else if(type==='public' && item.u && cur && item.u === cur) modalDel.style.display = '';
+  else modalDel.style.display = 'none';
+}
+modalClose.addEventListener('click', ()=> { modal.style.display='none'; modalActiveItem=null; });
+modal.addEventListener('click', (ev)=>{ if(ev.target===modal) { modal.style.display='none'; modalActiveItem=null; }});
+modalDel.addEventListener('click', ()=>{
+  if(!modalActiveItem) return;
+  const {type, item, index} = modalActiveItem;
+  if(!confirm('Delete this image?')) return;
+  if(type==='public'){
+    const imgs = loadJSON(PUBLIC_GALLERY_KEY, []);
+    // remove the one at index
+    imgs.splice(index,1);
+    saveJSON(PUBLIC_GALLERY_KEY, imgs);
+    renderPublicGallery();
+    if(galleryChannel) galleryChannel.postMessage({type:'public-update'});
+  } else {
+    const user = getCurrentUser();
+    if(!user){ alert('Not logged in'); return; }
+    const key = PRIVATE_PREFIX + user;
+    const imgs = loadJSON(key, []);
+    imgs.splice(index,1);
+    saveJSON(key, imgs);
+    renderPrivateGallery();
+    if(galleryChannel) galleryChannel.postMessage({type:'private-update', user});
+  }
+  modal.style.display='none'; modalActiveItem=null;
+});
+
+// -- Accounts
+async function registerUser(username, password){
+  username = (username||'').trim();
+  if(!username || !password) { alert('Enter username and password'); return; }
+  const users = loadJSON(USERS_KEY, {});
+  if(users[username]) { alert('Username taken'); return; }
+  const hash = await sha256Hex(password);
+  users[username] = {hash, created: nowISO()};
+  saveJSON(USERS_KEY, users);
+  alert('Registered! You can now log in.');
+}
+async function loginUser(username, password){
+  username = (username||'').trim();
+  if(!username || !password) { alert('Enter username and password'); return; }
+  const users = loadJSON(USERS_KEY, {});
+  if(!users[username]) { alert('User not found'); return; }
+  const hash = await sha256Hex(password);
+  if(hash !== users[username].hash) { alert('Incorrect password'); return; }
+  setCurrentUser(username);
+  renderAuthState();
+  alert('Logged in as '+username);
+}
+function logoutUser(){
+  setCurrentUser(null);
+  renderAuthState();
+}
+
+// render auth / UI state
+function renderAuthState(){
+  const user = getCurrentUser();
+  if(user){
+    welcome.classList.remove('hidden');
+    btnLogin.classList.add('hidden');
+    btnLogout.classList.remove('hidden');
+    unameSpan.textContent = user;
+    accountPanel.classList.remove('hidden');
+    acctName.textContent = user;
+    privateHint.classList.add('hidden');
+  } else {
+    welcome.classList.add('hidden');
+    btnLogin.classList.remove('hidden');
+    btnLogout.classList.add('hidden');
+    accountPanel.classList.add('hidden');
+    acctName.textContent = '';
+    privateHint.classList.remove('hidden');
+  }
+  renderPrivateGallery();
+}
+
+// clear functions
+function clearPublicGallery(){
+  if(!confirm('Clear all public images for this browser?')) return;
+  localStorage.removeItem(PUBLIC_GALLERY_KEY);
+  renderPublicGallery();
+  if(galleryChannel) galleryChannel.postMessage({type:'public-clear'});
+}
+function clearChat(){
+  if(!confirm('Clear chat history in this browser?')) return;
+  localStorage.removeItem(CHAT_KEY);
+  renderMessages();
+  if(chatChannel) chatChannel.postMessage({type:'clear-chat'});
+}
+
+// small HTML escape
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// init handlers
+function init(){
+  // initial render
+  renderMessages();
+  renderPublicGallery();
+  renderPrivateGallery();
+  renderAuthState();
+
+  // chat
+  sendBtn.addEventListener('click', ()=>{ addMessage(chatInput.value); chatInput.value=''; chatInput.focus(); });
+  chatInput.addEventListener('keypress', (e)=>{ if(e.key === 'Enter'){ addMessage(chatInput.value); chatInput.value=''; } });
+
+  // files
+  publicFile.addEventListener('change', (e)=> { Array.from(e.target.files).forEach(f=>addToPublicGallery(f)); e.target.value=''; });
+  privateFile.addEventListener('change', (e)=> { Array.from(e.target.files).forEach(f=>addToPrivateGallery(f)); e.target.value=''; });
+
+  [publicDrop].forEach(zone=>{
+    zone.addEventListener('dragenter', prevent);
+    zone.addEventListener('dragover', prevent);
+    zone.addEventListener('drop', handleDropPublic);
+  });
+  [privateDrop].forEach(zone=>{
+    zone.addEventListener('dragenter', prevent);
+    zone.addEventListener('dragover', prevent);
+    zone.addEventListener('drop', handleDropPrivate);
+  });
+
+  // auth
+  registerBtn.addEventListener('click', ()=> registerUser(usernameInput.value, passwordInput.value));
+  loginBtn.addEventListener('click', ()=> loginUser(usernameInput.value, passwordInput.value));
+  btnLogoutEl.addEventListener('click', ()=> { logoutUser(); });
+
+  // top login button opens the account form (scrolls to it)
+  btnLoginEl.addEventListener('click', ()=> { window.scrollTo({top:0,behavior:'smooth'}); usernameInput.focus(); });
+
+  // quick controls
+  clearPublicBtn.addEventListener('click', clearPublicGallery);
+  clearChatBtn.addEventListener('click', clearChat);
+
+  // modal close handled above
+
+  // Listen for storage events (other windows may change localStorage)
+  window.addEventListener('storage', (ev)=>{
+    if(ev.key === CHAT_KEY) renderMessages();
+    if(ev.key === PUBLIC_GALLERY_KEY) renderPublicGallery();
+    // private changes handled by broadcast channel but storage events will also trigger re-render (if same origin)
+    if(ev.key && ev.key.startsWith(PRIVATE_PREFIX)) renderPrivateGallery();
+  });
+
+  // initial welcome
+  if(!localStorage.getItem(USERS_KEY)) saveJSON(USERS_KEY, {});
+}
+
+// extra features: export private gallery
+document.getElementById('exportPrivate').addEventListener('click', ()=>{
+  const user = getCurrentUser();
+  if(!user){ alert('Log in to export your private gallery'); return; }
+  const imgs = loadJSON(PRIVATE_PREFIX + user, []);
+  if(imgs.length===0){ alert('No images to export'); return; }
+  // create a JSON file
+  const blob = new Blob([JSON.stringify(imgs)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download = `private_gallery_${user}.json`; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// clear private
+document.getElementById('clearPrivate').addEventListener('click', ()=>{
+  const user = getCurrentUser();
+  if(!user){ alert('Log in to clear private gallery'); return; }
+  if(!confirm('Clear your private gallery? This cannot be undone in this browser.')) return;
+  localStorage.removeItem(PRIVATE_PREFIX + user);
+  renderPrivateGallery();
+  if(galleryChannel) galleryChannel.postMessage({type:'private-update', user});
+});
+
+// utility: edit account (change password)
+document.getElementById('editAcct').addEventListener('click', async ()=>{
+  const user = getCurrentUser();
+  if(!user) return alert('Log in first');
+  const newPass = prompt('Enter new password (leave blank to cancel):');
+  if(!newPass) return;
+  const users = loadJSON(USERS_KEY, {});
+  users[user].hash = await sha256Hex(newPass);
+  saveJSON(USERS_KEY, users);
+  alert('Password updated locally.');
+});
+
+// message & gallery rendering used already
+init();
+</script>
+</body>
+</html>
